@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Roster Hub</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root{
+    --bg:#F4FAFA;
+    --panel:#FFFFFF;
+    --panel-2:#EAF6F6;
+    --line:#D8E9EA;
+    --text:#0B2E33;
+    --muted:#4C6E72;
+    --muted-2:#89A5A8;
+
+    --brand:#2EB6B9;
+    --brand-dark:#0E5C60;
+    --navy:#0B2E45;
+
+    --shift-a:#2EB6B9;
+    --shift-b:#0B2E45;
+    --shift-c:#F2994A;
+    --shift-d:#3D8BFF;
+    --shift-e:#7C5CFC;
+    --shift-f:#17878A;
+  }
+
+  *{box-sizing:border-box;}
+  html{ background:var(--bg); }
+  body{
+    margin:0; background:transparent; color:var(--text);
+    font-family:'Inter',sans-serif; padding:32px; min-height:100vh;
+    position:relative;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0; z-index:-1; pointer-events:none;
+    opacity:0.06;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cpath d='M0 100 Q 100 60 200 100 T 400 100' stroke='%232EB6B9' stroke-width='2' fill='none'/%3E%3Cpath d='M0 200 Q 100 160 200 200 T 400 200' stroke='%230B2E45' stroke-width='2' fill='none'/%3E%3Cpath d='M0 300 Q 100 260 200 300 T 400 300' stroke='%232EB6B9' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+    background-size:400px 400px;
+    background-repeat:repeat;
+  }
+
+  /* Living wallpaper: soft turquoise/navy blobs that continuously drift and fade */
+  .live-bg{ position:fixed; inset:0; z-index:-2; overflow:hidden; }
+  .blob{ position:absolute; border-radius:50%; filter:blur(90px); will-change:transform,opacity; }
+  .blob1{
+    width:640px; height:640px; top:-12%; left:-10%;
+    background:radial-gradient(circle, rgba(46,182,185,0.5), transparent 70%);
+    animation:drift1 26s ease-in-out infinite;
+  }
+  .blob2{
+    width:560px; height:560px; top:35%; right:-12%;
+    background:radial-gradient(circle, rgba(11,46,69,0.35), transparent 70%);
+    animation:drift2 32s ease-in-out infinite;
+    animation-delay:-6s;
+  }
+  .blob3{
+    width:600px; height:600px; bottom:-15%; left:22%;
+    background:radial-gradient(circle, rgba(23,135,138,0.4), transparent 70%);
+    animation:drift3 29s ease-in-out infinite;
+    animation-delay:-14s;
+  }
+  @keyframes drift1{
+    0%,100%{ transform:translate(0,0) scale(1); opacity:0.55; }
+    50%{ transform:translate(90px,70px) scale(1.18); opacity:0.85; }
+  }
+  @keyframes drift2{
+    0%,100%{ transform:translate(0,0) scale(1); opacity:0.45; }
+    50%{ transform:translate(-100px,50px) scale(1.2); opacity:0.75; }
+  }
+  @keyframes drift3{
+    0%,100%{ transform:translate(0,0) scale(1); opacity:0.4; }
+    50%{ transform:translate(60px,-80px) scale(1.15); opacity:0.7; }
+  }
+
+  .wrap{max-width:1300px;margin:0 auto;}
+
+
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace; font-size:11px;
+    letter-spacing:0.14em; text-transform:uppercase; color:var(--muted);
+    display:flex; align-items:center; gap:8px; margin-bottom:6px;
+  }
+  .dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--brand);
+    box-shadow:0 0 0 3px rgba(79,70,229,0.16);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+  h1{ font-family:'Outfit',sans-serif; font-size:34px; font-weight:700; margin:0; letter-spacing:-0.01em; color:var(--navy); }
+  .brand-row{ display:flex; align-items:center; gap:12px; margin-top:10px; }
+  .brand-title-group{ display:flex; flex-direction:column; gap:2px; }
+  .meltwater-wordmark{
+    font-family:'Outfit',sans-serif; font-weight:600; font-size:13px; letter-spacing:0.02em;
+    color:var(--brand-dark); text-transform:lowercase;
+  }
+  .brand-mark{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:38px; height:38px; border-radius:10px; flex-shrink:0;
+    background:linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%);
+    box-shadow:0 4px 12px rgba(46,182,185,0.35);
+  }
+  .brand-mark svg{ width:22px; height:22px; display:block; }
+  .neon-title{
+    background:linear-gradient(90deg, var(--navy) 0%, var(--brand-dark) 60%, var(--brand) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .header{
+    background:linear-gradient(90deg, var(--navy) 0%, var(--brand) 100%);
+    height:4px; border-radius:4px; border-bottom:none !important;
+    margin-bottom:0 !important; padding-bottom:0 !important;
+  }
+  .header-content{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    flex-wrap:wrap; gap:20px; margin:20px 0 28px 0;
+    border-bottom:1px solid var(--line); padding-bottom:24px;
+  }
+  .header-right{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .sync-info{ text-align:right; font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+  .sync-info span{color:var(--text);}
+  button{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13px;
+    background:linear-gradient(135deg, var(--brand) 0%, var(--brand-dark) 100%); color:#fff; border:1px solid transparent;
+    padding:10px 18px; border-radius:8px; cursor:pointer; transition:box-shadow .15s ease, transform .15s ease;
+    box-shadow:0 2px 8px rgba(46,182,185,0.3);
+  }
+  button:hover{ box-shadow:0 4px 14px rgba(46,182,185,0.45); transform:translateY(-1px); }
+  select{
+    font-family:'JetBrains Mono',monospace; font-weight:500; font-size:13px;
+    background:var(--panel-2); color:var(--text); border:1px solid var(--line);
+    padding:10px 14px; border-radius:8px; cursor:pointer;
+  }
+  select:hover{ border-color:var(--brand); }
+
+  .section{
+    background:rgba(255,255,255,0.9); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    border:1px solid var(--line); border-radius:12px;
+    padding:24px; margin-bottom:20px; box-shadow:0 1px 3px rgba(11,46,69,0.06);
+  }
+  .section-title{ font-family:'Outfit',sans-serif; font-size:16px; font-weight:600; margin:0 0 4px 0; color:var(--navy); }
+  .section-sub{ font-size:12.5px; color:var(--muted); margin:0 0 18px 0; }
+
+  .shift-cards{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .shift-card{
+    background:var(--panel-2); border:1px solid var(--line); border-radius:10px;
+    padding:18px 20px; border-top:4px solid var(--shift-a);
+  }
+  .shift-name{ font-family:'Outfit',sans-serif; font-size:16px; font-weight:700; margin-bottom:4px; }
+  .shift-time{ font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace; margin-bottom:14px; }
+  .shift-members{ font-size:14px; line-height:1.7; }
+  .shift-members b{ font-weight:600; }
+  .shift-notes{ font-size:11.5px; color:var(--muted-2); margin-top:8px; font-style:italic; }
+
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  th{
+    text-align:left; font-family:'JetBrains Mono',monospace; font-size:11px;
+    text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); font-weight:500;
+    padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap;
+  }
+  td{ padding:10px 12px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  tr:last-child td{ border-bottom:none; }
+  .history-scroll{ overflow-x:auto; }
+  .history-cell-members{ font-weight:500; }
+  .history-cell-empty{ color:var(--muted-2); font-style:italic; }
+
+  .stats{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:14px; margin-bottom:20px; }
+  .stat-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:18px 20px; box-shadow:0 1px 2px rgba(20,30,40,0.04);
+  }
+  .stat-label{ font-size:11px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); font-family:'JetBrains Mono',monospace; margin-bottom:10px; }
+  .stat-value{ font-family:'Outfit',sans-serif; font-size:28px; font-weight:600; line-height:1; }
+  .stat-sub{ font-size:12px; color:var(--muted-2); margin-top:6px; }
+
+  .individual-header{ display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:20px; }
+  .chart-box{ height:260px; }
+  .config-note{ font-size:12px; color:var(--muted-2); font-family:'JetBrains Mono',monospace; margin-top:10px; line-height:1.6; }
+
+  .notes-feed{ display:flex; flex-direction:column; gap:12px; }
+  .note-item{
+    display:flex; gap:14px; padding:14px 16px;
+    background:var(--panel-2); border:1px solid var(--line); border-radius:8px;
+    border-left:3px solid var(--brand);
+  }
+  .note-meta{
+    min-width:130px; font-family:'JetBrains Mono',monospace; font-size:11.5px;
+    color:var(--muted); line-height:1.6;
+  }
+  .note-meta b{ color:var(--text); display:block; }
+  .note-text{ font-size:13.5px; line-height:1.6; }
+  .notes-empty{ color:var(--muted-2); font-size:13px; font-style:italic; }
+
+  /* ---- Tabs ---- */
+  .tabs{ display:flex; gap:4px; margin-bottom:22px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .tab-btn{
+    font-family:'Inter',sans-serif; font-weight:600; font-size:13.5px;
+    background:transparent; color:var(--muted); border:none; border-bottom:2px solid transparent;
+    padding:10px 16px; cursor:pointer; margin-bottom:-1px; transition:color .15s ease, border-color .15s ease;
+  }
+  .tab-btn:hover{ color:var(--text); }
+  .tab-btn.active{ color:var(--brand); border-bottom-color:var(--brand); }
+  .tab-panel{ display:none; }
+  .tab-panel.active{ display:block; }
+
+  /* ---- Avatars ---- */
+  .avatar{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:24px; height:24px; border-radius:50%;
+    font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700;
+    color:#fff; margin-right:7px; vertical-align:middle; flex-shrink:0;
+  }
+  img.avatar{ object-fit:cover; display:inline-block; background:var(--panel-2); }
+
+  /* ---- Streak badge ---- */
+  .streak-badge{
+    display:inline-flex; align-items:center; gap:6px;
+    background:var(--panel-2); border:1px solid var(--line); border-radius:20px;
+    padding:7px 14px; font-family:'JetBrains Mono',monospace; font-size:12.5px;
+    color:var(--text);
+  }
+
+  /* ---- Roster timeline (Gantt) ---- */
+  .tl-header{ display:flex; align-items:center; margin-bottom:6px; }
+  .tl-row{ display:flex; align-items:center; margin-bottom:4px; }
+  .tl-name{
+    width:170px; min-width:170px; font-size:13px; font-weight:500;
+    padding-right:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    position:sticky; left:0; background:rgba(255,255,255,0.9);
+    display:flex; align-items:center;
+  }
+  .tl-cells{ display:flex; gap:3px; }
+  .tl-cell{
+    width:58px; height:28px; border-radius:4px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:10px; font-family:'JetBrains Mono',monospace; color:#fff; font-weight:700;
+    position:relative;
+  }
+  .tl-cell.empty{ background:var(--panel-2); color:var(--muted-2); border:1px dashed var(--line); font-weight:500; }
+  .tl-cell:hover::after{
+    content:attr(data-tip);
+    position:absolute; bottom:130%; left:50%; transform:translateX(-50%);
+    background:#000; color:#fff; padding:4px 8px; border-radius:5px;
+    font-size:11px; white-space:nowrap; z-index:10; font-family:'Inter',sans-serif;
+  }
+  .tl-quarterlabel{ width:58px; flex-shrink:0; text-align:center; font-size:10px; color:var(--muted-2); font-family:'JetBrains Mono',monospace; }
+
+  @media (max-width:900px){
+    .shift-cards{ grid-template-columns:repeat(2,1fr); }
+    .stats{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="live-bg">
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div class="blob blob3"></div>
+</div>
+<div class="wrap">
+
+  <div class="header"></div>
+  <div class="header-content">
+    <div>
+      <div class="eyebrow"><span class="dot"></span> LIVE · TEAM HITL x PSX (HYD)</div>
+      <div class="brand-row">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2 15 Q 6 9 12 15 T 22 15" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M2 10 Q 6 4 12 10 T 22 10" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.6"/>
+          </svg>
+        </span>
+        <div class="brand-title-group">
+          <div class="meltwater-wordmark">meltwater</div>
+          <h1 id="pageTitle" class="neon-title">Roster Hub</h1>
+        </div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="sync-info">
+        SOURCE: <span id="sourceLabel">Google Sheet (live)</span><br>
+        LAST SYNCED: <span id="lastSynced">—</span>
+      </div>
+      <button id="refreshBtn">Refresh now</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabBar">
+    <button class="tab-btn active" data-tab="overview">Overview</button>
+    <button class="tab-btn" data-tab="history">Browse &amp; History</button>
+    <button class="tab-btn" data-tab="insights">Team Insights</button>
+    <button class="tab-btn" data-tab="individual">Individual</button>
+    <button class="tab-btn" data-tab="notes">Notes</button>
+  </div>
+
+  <div class="tab-panel active" data-tab="overview">
+    <div class="section">
+      <p class="section-title">Right now</p>
+      <p class="section-sub" id="nowSubtitle">Current quarter's shift assignments.</p>
+      <div class="shift-cards" id="currentShiftCards"></div>
+    </div>
+
+    <div class="section">
+      <p class="section-title">Upcoming rotation</p>
+      <p class="section-sub" id="upcomingSubtitle">Next quarter's shift assignments, compared against this quarter.</p>
+      <div class="history-scroll">
+        <table id="upcomingTable">
+          <thead><tr id="upcomingHeaderRow"></tr></thead>
+          <tbody id="upcomingBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <p class="section-title">This quarter's changes</p>
+      <p class="section-sub">Rotation moves detected versus the previous quarter.</p>
+      <div class="notes-feed" id="changeAlerts"></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" data-tab="history">
+    <div class="section">
+      <div class="individual-header">
+        <div>
+          <p class="section-title">Browse a quarter</p>
+          <p class="section-sub">View assignments for any year and quarter.</p>
+        </div>
+        <div>
+          <select id="yearSelect"></select>
+          <select id="quarterSelect"></select>
+        </div>
+      </div>
+      <div class="shift-cards" id="browseShiftCards"></div>
+    </div>
+
+    <div class="section">
+      <p class="section-title">Full rotation history</p>
+      <p class="section-sub">Every shift's members, quarter by quarter.</p>
+      <div class="history-scroll">
+        <table id="historyTable">
+          <thead><tr id="historyHeaderRow"></tr></thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <p class="section-title">Team roster timeline</p>
+      <p class="section-sub">Every person's shift across all recorded quarters, side by side.</p>
+      <div class="history-scroll">
+        <div class="tl-header" id="timelineHeader"></div>
+        <div id="timelineGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" data-tab="insights">
+    <div class="section">
+      <p class="section-title">Team pulse</p>
+      <p class="section-sub">Headline rotation health metrics across the whole roster.</p>
+      <div class="stats" id="teamKpiStats"></div>
+    </div>
+
+    <div class="section">
+      <p class="section-title">Vacancy watch</p>
+      <p class="section-sub">Shifts currently covered by only one person, quarter by quarter.</p>
+      <div class="notes-feed" id="vacancyFeed"></div>
+    </div>
+
+    <div class="section">
+      <p class="section-title">Never-rotated shifts</p>
+      <p class="section-sub">Shifts held by the exact same person/pair for every quarter on record — no rotation has happened yet.</p>
+      <div class="notes-feed" id="neverRotatedFeed"></div>
+    </div>
+
+    <div class="section">
+      <p class="section-title">Never-partnered pairs</p>
+      <p class="section-sub" id="neverPartneredSub">People who have never shared a shift together, out of every possible pair on the roster.</p>
+      <div class="history-scroll">
+        <div class="notes-feed" id="neverPartneredFeed"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <p class="section-title">Average tenure per shift</p>
+      <p class="section-sub">Average consecutive quarters a person holds a shift before it changes hands — Member 1 and Member 2 counted equally.</p>
+      <div class="history-scroll">
+        <table id="tenureTable">
+          <thead><tr><th>Shift</th><th>Avg. tenure (qtrs)</th><th>Completed runs</th><th>Total quarters recorded</th></tr></thead>
+          <tbody id="tenureBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section">
+      <p class="section-title">Pairing &amp; rotation breadth</p>
+      <p class="section-sub">Partners, solo quarters, and how many different shifts each person has rotated through relative to their tenure.</p>
+      <div class="history-scroll">
+        <table id="pairingTable">
+          <thead><tr><th>Person</th><th>Quarters served (tenure)</th><th>Distinct partners</th><th>Usual partner</th><th>Solo %</th><th>Distinct shifts held</th><th>Rotation breadth</th></tr></thead>
+          <tbody id="pairingBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" data-tab="individual">
+    <div class="section">
+      <div class="individual-header">
+        <div>
+          <p class="section-title">Individual view</p>
+          <p class="section-sub">One teammate's shift history over time.</p>
+        </div>
+        <select id="personSelect"></select>
+      </div>
+      <div id="individualBadge" style="margin-bottom:14px;"></div>
+      <div class="stats" id="individualStats"></div>
+      <div class="history-scroll">
+        <table id="individualTable">
+          <thead><tr><th>Quarter</th><th>Shift</th><th>Time Range</th><th>Paired with</th></tr></thead>
+          <tbody id="individualBody"></tbody>
+        </table>
+      </div>
+      <p class="section-sub" style="margin-top:18px;">Shift distribution</p>
+      <div class="chart-box"><canvas id="individualDonut"></canvas></div>
+      <p class="section-sub" id="patternNote" style="margin-top:14px;"></p>
+    </div>
+  </div>
+
+  <div class="tab-panel" data-tab="notes">
+    <div class="section">
+      <p class="section-title">Notes</p>
+      <p class="section-sub">Anything called out for a specific shift or quarter, most recent first.</p>
+      <div class="notes-feed" id="notesFeed"></div>
+    </div>
+  </div>
+
+  <div class="config-note" id="configNote"></div>
+
+</div>
+
+<script>
+const QUARTERS = ["Q1","Q2","Q3","Q4"];
+const SHIFT_COLORS = ["var(--shift-a)","var(--shift-b)","var(--shift-c)","var(--shift-d)","var(--shift-e)","var(--shift-f)"];
+
+function getCurrentQuarter(){
+  const now = new Date();
+  const q = Math.floor(now.getMonth()/3) + 1;
+  return { year: now.getFullYear(), quarter: "Q" + q };
+}
+
+function prevQuarter(year, quarter){
+  const idx = QUARTERS.indexOf(quarter);
+  if(idx === 0) return { year: year-1, quarter: "Q4" };
+  return { year, quarter: QUARTERS[idx-1] };
+}
+
+function nextQuarter(year, quarter){
+  const idx = QUARTERS.indexOf(quarter);
+  if(idx === 3) return { year: year+1, quarter: "Q1" };
+  return { year, quarter: QUARTERS[idx+1] };
+}
+
+function getComputedColor(cssVar){
+  if(!cssVar.startsWith("var(")) return cssVar;
+  const name = cssVar.slice(4, -1);
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function fetchRoster(){
+  return new Promise((resolve, reject) => {
+    google.script.run
+      .withSuccessHandler(result => {
+        if(!result){ reject(new Error("No response from server")); return; }
+        if(result.error){ reject(new Error(result.error)); return; }
+        resolve(result.records);
+      })
+      .withFailureHandler(err => reject(new Error((err && err.message) ? err.message : String(err))))
+      .getRosterData();
+  });
+}
+
+let allRecords = [];
+let shiftNamesInOrder = [];
+let charts = {};
+let combos = [];
+let comboIndexMap = {};
+let personPhotoMap = {};
+
+function buildPersonPhotoMap(){
+  personPhotoMap = {};
+  allRecords.forEach(r => {
+    if(r.member1 && r.member1Photo && !personPhotoMap[r.member1]) personPhotoMap[r.member1] = r.member1Photo;
+    if(r.member2 && r.member2Photo && !personPhotoMap[r.member2]) personPhotoMap[r.member2] = r.member2Photo;
+  });
+}
+
+function hashHue(str){
+  let h = 0;
+  for(let i=0;i<str.length;i++){ h = str.charCodeAt(i) + ((h<<5)-h); }
+  return Math.abs(h) % 360;
+}
+function initials(name){
+  if(!name) return "?";
+  const parts = name.trim().split(/\s+/);
+  return parts.slice(0,2).map(w=>w[0].toUpperCase()).join("");
+}
+function avatarHtml(name, photoUrl){
+  if(!name) return "";
+  const hue = hashHue(name);
+  const label = initials(name);
+  if(photoUrl){
+    return `<img class="avatar" src="${photoUrl}" alt="${name}" data-fallback-color="hsl(${hue},55%,42%)" data-fallback-label="${label}" onerror="handleAvatarError(this)">`;
+  }
+  return `<span class="avatar" style="background:hsl(${hue},55%,42%);">${label}</span>`;
+}
+function handleAvatarError(img){
+  const span = document.createElement("span");
+  span.className = "avatar";
+  span.style.background = img.dataset.fallbackColor;
+  span.textContent = img.dataset.fallbackLabel;
+  img.replaceWith(span);
+}
+function ordinalSuffix(n){
+  const s = ["th","st","nd","rd"], v = n % 100;
+  return s[(v-20)%10] || s[v] || s[0];
+}
+
+function getCombosSorted(){
+  return [...new Set(allRecords.map(r => r.year + "|" + r.quarter))]
+    .map(s => { const [y,q] = s.split("|"); return { year:Number(y), quarter:q, key:s }; })
+    .sort((a,b) => a.year-b.year || QUARTERS.indexOf(a.quarter)-QUARTERS.indexOf(b.quarter));
+}
+function buildComboIndexMap(combosList){
+  const map = {};
+  combosList.forEach((c,i) => { map[c.key] = i; });
+  return map;
+}
+
+function currentStreak(personRecordsSorted){
+  if(personRecordsSorted.length === 0) return 0;
+  let streak = 1;
+  const lastRec = personRecordsSorted[personRecordsSorted.length-1];
+  let lastShift = lastRec.shift;
+  let lastIdx = comboIndexMap[lastRec.year + "|" + lastRec.quarter];
+  for(let i = personRecordsSorted.length-2; i >= 0; i--){
+    const r = personRecordsSorted[i];
+    const idx = comboIndexMap[r.year + "|" + r.quarter];
+    if(r.shift === lastShift && lastIdx - idx === 1){
+      streak++;
+      lastIdx = idx;
+    } else break;
+  }
+  return streak;
+}
+
+function detectRotationPattern(shiftsSequence){
+  if(shiftsSequence.length < 4) return null;
+  const [a,b,c,d] = shiftsSequence.slice(-4);
+  if(a===c && b===d && a!==b) return `Alternates between ${a} and ${b} every quarter`;
+  return null;
+}
+
+function computePairingStats(person){
+  const recs = allRecords.filter(r => r.member1 === person || r.member2 === person);
+  const partnerCounts = {};
+  let soloCount = 0;
+  recs.forEach(r => {
+    const partner = r.member1 === person ? r.member2 : r.member1;
+    if(partner) partnerCounts[partner] = (partnerCounts[partner]||0) + 1;
+    else soloCount++;
+  });
+  const partners = Object.keys(partnerCounts).sort((a,b) => partnerCounts[b]-partnerCounts[a]);
+  return {
+    quarters: recs.length,
+    distinctPartners: partners.length,
+    usualPartner: partners[0] || null,
+    soloQuarters: soloCount
+  };
+}
+
+function computeVacancies(){
+  return allRecords
+    .filter(r => (r.member1 && !r.member2) || (!r.member1 && r.member2))
+    .sort((a,b) => b.year-a.year || QUARTERS.indexOf(b.quarter)-QUARTERS.indexOf(a.quarter));
+}
+
+function computeAvgTenurePerShift(){
+  // Treats Member 1 and Member 2 as one interchangeable pool per shift —
+  // tenure is tracked per person regardless of which column they're listed
+  // in, so swapping two people between columns doesn't count as a change.
+  // Finds every run of consecutive quarters a person held the shift, then
+  // averages run lengths across everyone who's ever been on it.
+  return shiftNamesInOrder.map(shift => {
+    const active = {};
+    const completedRuns = [];
+    combos.forEach(c => {
+      const rec = allRecords.find(r => r.year===c.year && r.quarter===c.quarter && r.shift===shift);
+      const currentMembers = rec ? [rec.member1, rec.member2].filter(Boolean) : [];
+      currentMembers.forEach(m => { active[m] = (active[m]||0) + 1; });
+      Object.keys(active).forEach(m => {
+        if(!currentMembers.includes(m)){
+          completedRuns.push(active[m]);
+          delete active[m];
+        }
+      });
+    });
+    Object.values(active).forEach(len => completedRuns.push(len));
+    const avg = completedRuns.length ? completedRuns.reduce((a,b)=>a+b,0)/completedRuns.length : 0;
+    const totalQuarters = allRecords.filter(r => r.shift === shift).length;
+    return { shift, avg: Math.round(avg*10)/10, runs: completedRuns.length, totalQuarters };
+  });
+}
+
+function computeNeverPartneredPairs(){
+  const people = allMemberNames();
+  const partneredSet = new Set();
+  allRecords.forEach(r => {
+    if(r.member1 && r.member2){
+      partneredSet.add([r.member1, r.member2].sort().join("|||"));
+    }
+  });
+  const neverPairs = [];
+  for(let i=0;i<people.length;i++){
+    for(let j=i+1;j<people.length;j++){
+      const key = [people[i], people[j]].sort().join("|||");
+      if(!partneredSet.has(key)) neverPairs.push([people[i], people[j]]);
+    }
+  }
+  const totalPossible = people.length * (people.length - 1) / 2;
+  const partneredCount = totalPossible - neverPairs.length;
+  const overlapPct = totalPossible ? Math.round((partneredCount/totalPossible)*1000)/10 : 0;
+  return { neverPairs, totalPossible, partneredCount, overlapPct };
+}
+
+function computeNeverRotatedShifts(){
+  return shiftNamesInOrder.map(shift => {
+    const recs = allRecords.filter(r => r.shift === shift)
+      .sort((a,b) => comboIndexMap[a.year+"|"+a.quarter] - comboIndexMap[b.year+"|"+b.quarter]);
+    if(recs.length < 2) return null;
+    const firstSet = [recs[0].member1, recs[0].member2].filter(Boolean).sort().join(", ");
+    const allSame = recs.every(r => [r.member1, r.member2].filter(Boolean).sort().join(", ") === firstSet);
+    if(!allSame) return null;
+    return { shift, members: firstSet, quarterCount: recs.length };
+  }).filter(Boolean);
+}
+
+function computeNewJoiners(){
+  const now = getCurrentQuarter();
+  const nowIdx = comboIndexMap[now.year+"|"+now.quarter];
+  if(nowIdx === undefined) return [];
+  const joiners = [];
+  allMemberNames().forEach(p => {
+    const recs = allRecords.filter(r => r.member1===p || r.member2===p);
+    if(recs.length === 0) return;
+    const earliestIdx = Math.min(...recs.map(r => comboIndexMap[r.year+"|"+r.quarter]));
+    if(earliestIdx === nowIdx){
+      const rec = recs.find(r => comboIndexMap[r.year+"|"+r.quarter] === nowIdx);
+      joiners.push({ person: p, shift: rec ? rec.shift : null });
+    }
+  });
+  return joiners;
+}
+
+function computeLongestStreakTeamWide(){
+  let best = null;
+  allMemberNames().forEach(p => {
+    const recs = allRecords.filter(r => r.member1===p || r.member2===p)
+      .sort((a,b) => comboIndexMap[a.year+"|"+a.quarter] - comboIndexMap[b.year+"|"+b.quarter]);
+    if(recs.length === 0) return;
+    const streak = currentStreak(recs);
+    const latestShift = recs[recs.length-1].shift;
+    if(!best || streak > best.streak) best = { person: p, shift: latestShift, streak };
+  });
+  return best;
+}
+
+function computeWorkloadBalance(){
+  const counts = allMemberNames().map(p => allRecords.filter(r => r.member1===p || r.member2===p).length);
+  if(counts.length === 0) return { score: null };
+  const mean = counts.reduce((a,b)=>a+b,0) / counts.length;
+  const variance = counts.reduce((a,b)=>a+Math.pow(b-mean,2),0) / counts.length;
+  const stdDev = Math.sqrt(variance);
+  const cv = mean ? stdDev/mean : 0;
+  const score = Math.max(0, Math.round((100 - cv*100)*10)/10);
+  return { score, stdDev: Math.round(stdDev*10)/10, mean: Math.round(mean*10)/10, min: Math.min(...counts), max: Math.max(...counts) };
+}
+
+function computeShiftEquityIndex(){
+  const counts = shiftNamesInOrder.map(shift => {
+    const people = new Set();
+    allRecords.filter(r => r.shift === shift).forEach(r => { if(r.member1) people.add(r.member1); if(r.member2) people.add(r.member2); });
+    return people.size;
+  });
+  if(counts.length === 0) return { score: null };
+  const mean = counts.reduce((a,b)=>a+b,0) / counts.length;
+  const variance = counts.reduce((a,b)=>a+Math.pow(b-mean,2),0) / counts.length;
+  const stdDev = Math.sqrt(variance);
+  const cv = mean ? stdDev/mean : 0;
+  const score = Math.max(0, Math.round((100 - cv*100)*10)/10);
+  return { score, stdDev: Math.round(stdDev*10)/10, mean: Math.round(mean*10)/10 };
+}
+
+function computeRotationVelocity(){
+  let transitions = 0, changes = 0;
+  allMemberNames().forEach(p => {
+    const recs = allRecords.filter(r => r.member1===p || r.member2===p)
+      .sort((a,b) => comboIndexMap[a.year+"|"+a.quarter] - comboIndexMap[b.year+"|"+b.quarter]);
+    for(let i=1;i<recs.length;i++){
+      const prevIdx = comboIndexMap[recs[i-1].year+"|"+recs[i-1].quarter];
+      const curIdx = comboIndexMap[recs[i].year+"|"+recs[i].quarter];
+      if(curIdx - prevIdx === 1){
+        transitions++;
+        if(recs[i].shift !== recs[i-1].shift) changes++;
+      }
+    }
+  });
+  const pct = transitions ? Math.round((changes/transitions)*1000)/10 : null;
+  return { pct, changes, transitions };
+}
+
+function getShiftEmoji(timeRangeStr, fallbackIndex){
+  if(timeRangeStr){
+    const match = timeRangeStr.match(/(\d{1,2})(?::\d{2})?\s*(AM|PM)/i);
+    if(match){
+      let hour = parseInt(match[1], 10);
+      const period = match[2].toUpperCase();
+      if(period === "AM" && hour === 12) hour = 0;
+      if(period === "PM" && hour !== 12) hour += 12;
+      if(hour >= 5 && hour < 12) return "🌅";
+      if(hour >= 12 && hour < 17) return "☀️";
+      if(hour >= 17 && hour < 21) return "🌆";
+      return "🌙";
+    }
+  }
+  const fallbackEmojis = ["🕐","🕓","🕗","🌙"];
+  return fallbackEmojis[(fallbackIndex||0) % fallbackEmojis.length];
+}
+
+function representativeTimeRange(shift){
+  const rec = allRecords.find(r => r.shift === shift);
+  return rec ? rec.timeRange : "";
+}
+
+function shiftLabel(shift, timeRangeForThisRecord){
+  const idx = shiftNamesInOrder.indexOf(shift);
+  const timeRange = timeRangeForThisRecord || representativeTimeRange(shift);
+  return getShiftEmoji(timeRange, idx) + " " + shift;
+}
+
+function shiftColor(shiftName){
+  const idx = shiftNamesInOrder.indexOf(shiftName);
+  return SHIFT_COLORS[idx % SHIFT_COLORS.length];
+}
+
+function renderShiftCards(containerId, year, quarter){
+  const records = allRecords.filter(r => r.year === year && r.quarter === quarter);
+  const container = document.getElementById(containerId);
+  if(records.length === 0){
+    container.innerHTML = `<div class="stat-sub" style="grid-column:1/-1;">No roster data found for ${quarter} ${year}.</div>`;
+    return;
+  }
+  container.innerHTML = records.map(r => `
+    <div class="shift-card" style="border-top-color:${getComputedColor(shiftColor(r.shift))};">
+      <div class="shift-name">${shiftLabel(r.shift, r.timeRange)}</div>
+      <div class="shift-time">${r.timeRange || ""}</div>
+      <div class="shift-members">${r.member1 ? avatarHtml(r.member1, r.member1Photo) : ""}<b>${r.member1 || "—"}</b>${r.member2 ? " &nbsp;&amp;&nbsp; " + avatarHtml(r.member2, r.member2Photo) + "<b>" + r.member2 + "</b>" : ""}</div>
+      ${r.notes ? `<div class="shift-notes">${r.notes}</div>` : ""}
+    </div>
+  `).join("");
+}
+
+function renderHistory(){
+  const combos = [...new Set(allRecords.map(r => r.year + " " + r.quarter))]
+    .map(s => { const [y,q] = s.split(" "); return { year: Number(y), quarter: q }; })
+    .sort((a,b) => a.year - b.year || QUARTERS.indexOf(a.quarter) - QUARTERS.indexOf(b.quarter));
+
+  document.getElementById("historyHeaderRow").innerHTML =
+    "<th>Shift</th>" + combos.map(c => `<th>${c.quarter} ${c.year}</th>`).join("");
+
+  document.getElementById("historyBody").innerHTML = shiftNamesInOrder.map(shift => {
+    const cells = combos.map(c => {
+      const rec = allRecords.find(r => r.year===c.year && r.quarter===c.quarter && r.shift===shift);
+      if(!rec) return `<td class="history-cell-empty">—</td>`;
+      const names = [rec.member1, rec.member2].filter(Boolean).join(" & ");
+      return `<td class="history-cell-members">${names || "—"}</td>`;
+    }).join("");
+    return `<tr><td style="font-weight:600;">${shiftLabel(shift)}</td>${cells}</tr>`;
+  }).join("");
+}
+
+function renderUpcomingComparison(){
+  const current = getCurrentQuarter();
+  const next = nextQuarter(current.year, current.quarter);
+
+  document.getElementById("upcomingSubtitle").textContent =
+    `${next.quarter} ${next.year} vs ${current.quarter} ${current.year} (this quarter).`;
+
+  document.getElementById("upcomingHeaderRow").innerHTML =
+    `<th>Shift</th><th>${current.quarter} ${current.year} (now)</th><th>${next.quarter} ${next.year} (upcoming)</th><th>Status</th>`;
+
+  const nextExists = allRecords.some(r => r.year===next.year && r.quarter===next.quarter);
+
+  document.getElementById("upcomingBody").innerHTML = shiftNamesInOrder.map(shift => {
+    const curRec = allRecords.find(r => r.year===current.year && r.quarter===current.quarter && r.shift===shift);
+    const nextRec = allRecords.find(r => r.year===next.year && r.quarter===next.quarter && r.shift===shift);
+
+    const curNames = curRec ? [curRec.member1, curRec.member2].filter(Boolean).join(" & ") || "—" : "—";
+    const nextNames = nextRec
+      ? ([nextRec.member1, nextRec.member2].filter(Boolean).join(" & ") || "—")
+      : (nextExists ? "—" : "Not planned yet");
+
+    let status = "—";
+    if(curRec && nextRec){
+      const curSet = [curRec.member1, curRec.member2].filter(Boolean).sort().join(",");
+      const nextSet = [nextRec.member1, nextRec.member2].filter(Boolean).sort().join(",");
+      status = curSet === nextSet ? "✅ Same" : "🔄 Changing";
+    } else if(!nextExists){
+      status = "⏳ Pending";
+    }
+
+    return `<tr>
+      <td style="font-weight:600;">${shiftLabel(shift)}</td>
+      <td>${curNames}</td>
+      <td>${nextNames}</td>
+      <td>${status}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderChangeAlerts(){
+  const container = document.getElementById("changeAlerts");
+  const latest = getCurrentQuarter();
+  const prev = prevQuarter(latest.year, latest.quarter);
+
+  const curExists = allRecords.some(r => r.year===latest.year && r.quarter===latest.quarter);
+  const prevExists = allRecords.some(r => r.year===prev.year && r.quarter===prev.quarter);
+
+  if(!prevExists){
+    container.innerHTML = `<div class="notes-empty">No data for ${prev.quarter} ${prev.year} to compare ${latest.quarter} ${latest.year} against.</div>`;
+    return;
+  }
+  if(!curExists){
+    container.innerHTML = `<div class="notes-empty">${latest.quarter} ${latest.year} (the current quarter) hasn't been filled in yet.</div>`;
+    return;
+  }
+
+  const alerts = [];
+  shiftNamesInOrder.forEach(shift => {
+    const curRec = allRecords.find(r => r.year===latest.year && r.quarter===latest.quarter && r.shift===shift);
+    const prevRec = allRecords.find(r => r.year===prev.year && r.quarter===prev.quarter && r.shift===shift);
+    const curMembers = curRec ? [curRec.member1, curRec.member2].filter(Boolean) : [];
+    const prevMembers = prevRec ? [prevRec.member1, prevRec.member2].filter(Boolean) : [];
+    curMembers.filter(m => !prevMembers.includes(m)).forEach(m => alerts.push({type:"joined", person:m, shift}));
+    prevMembers.filter(m => !curMembers.includes(m)).forEach(m => alerts.push({type:"left", person:m, shift}));
+  });
+  if(alerts.length === 0){
+    container.innerHTML = `<div class="notes-empty">No rotation changes since ${prev.quarter} ${prev.year} — everyone's holding their shift.</div>`;
+    return;
+  }
+  container.innerHTML = alerts.map(a => `
+    <div class="note-item" style="border-left-color:${getComputedColor(shiftColor(a.shift))};">
+      <div class="note-meta"><b>${latest.quarter} ${latest.year}</b>${shiftLabel(a.shift)}</div>
+      <div class="note-text">${avatarHtml(a.person, personPhotoMap[a.person])}<b>${a.person}</b> ${a.type==="joined" ? "just rotated onto this shift" : "rotated off this shift"}.</div>
+    </div>
+  `).join("");
+}
+
+function renderTimeline(){
+  const people = allMemberNames();
+  document.getElementById("timelineHeader").innerHTML =
+    `<div class="tl-name"></div><div class="tl-cells">` +
+    combos.map(c => `<div class="tl-quarterlabel">${c.quarter} '${String(c.year).slice(2)}</div>`).join("") +
+    `</div>`;
+  document.getElementById("timelineGrid").innerHTML = people.map(person => {
+    const cells = combos.map(c => {
+      const rec = allRecords.find(r => r.year===c.year && r.quarter===c.quarter && (r.member1===person || r.member2===person));
+      if(!rec) return `<div class="tl-cell empty" data-tip="${person} · ${c.quarter} ${c.year} · off rotation">—</div>`;
+      return `<div class="tl-cell" style="background:${getComputedColor(shiftColor(rec.shift))};" data-tip="${shiftLabel(rec.shift, rec.timeRange)} · ${c.quarter} ${c.year}">${rec.shift}</div>`;
+    }).join("");
+    return `<div class="tl-row"><div class="tl-name">${avatarHtml(person, personPhotoMap[person])}${person}</div><div class="tl-cells">${cells}</div></div>`;
+  }).join("");
+}
+
+function renderVacancies(){
+  const vacancies = computeVacancies();
+  const container = document.getElementById("vacancyFeed");
+  if(vacancies.length === 0){
+    container.innerHTML = `<div class="notes-empty">No single-person shifts found — every shift on record has two members.</div>`;
+    return;
+  }
+  container.innerHTML = vacancies.map(r => {
+    const solo = r.member1 || r.member2;
+    const soloPhoto = r.member1 ? r.member1Photo : r.member2Photo;
+    return `
+    <div class="note-item" style="border-left-color:${getComputedColor(shiftColor(r.shift))};">
+      <div class="note-meta"><b>${r.quarter} ${r.year}</b>${shiftLabel(r.shift, r.timeRange)}</div>
+      <div class="note-text">${avatarHtml(solo, soloPhoto)}<b>${solo}</b> is the only member on record for this shift this quarter.</div>
+    </div>
+  `;
+  }).join("");
+}
+
+function renderTenurePerShift(){
+  const rows = computeAvgTenurePerShift();
+  document.getElementById("tenureBody").innerHTML = rows.map(r => `
+    <tr>
+      <td>${shiftLabel(r.shift)}</td>
+      <td>${r.avg || "—"}</td>
+      <td>${r.runs}</td>
+      <td>${r.totalQuarters}</td>
+    </tr>
+  `).join("");
+}
+
+function renderPairingTable(){
+  const people = allMemberNames();
+  document.getElementById("pairingBody").innerHTML = people.map(p => {
+    const s = computePairingStats(p);
+    const soloPct = s.quarters ? Math.round((s.soloQuarters/s.quarters)*1000)/10 : 0;
+    const personRecs = allRecords.filter(r => r.member1===p || r.member2===p);
+    const distinctShifts = new Set(personRecs.map(r => r.shift)).size;
+    const breadthPct = s.quarters ? Math.round((distinctShifts/s.quarters)*1000)/10 : 0;
+    return `<tr>
+      <td>${avatarHtml(p, personPhotoMap[p])}${p}</td>
+      <td>${s.quarters}</td>
+      <td>${s.distinctPartners}</td>
+      <td>${s.usualPartner ? avatarHtml(s.usualPartner, personPhotoMap[s.usualPartner]) + s.usualPartner : "—"}</td>
+      <td>${soloPct}%</td>
+      <td>${distinctShifts} / ${shiftNamesInOrder.length}</td>
+      <td>${breadthPct}%</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderTeamKpis(){
+  const newJoiners = computeNewJoiners();
+  const neverPartnered = computeNeverPartneredPairs();
+  const longestStreak = computeLongestStreakTeamWide();
+  const balance = computeWorkloadBalance();
+  const equity = computeShiftEquityIndex();
+  const velocity = computeRotationVelocity();
+
+  const cards = [
+    { label:"New joiners this quarter", value: newJoiners.length,
+      sub: newJoiners.length ? newJoiners.map(j=>j.person).join(", ") : "no new faces yet" },
+    { label:"Longest current streak", value: longestStreak ? longestStreak.streak : "—",
+      sub: longestStreak ? longestStreak.person + " on " + longestStreak.shift : "no data yet" },
+    { label:"Workload balance score", value: balance.score!==null ? balance.score : "—",
+      sub: balance.score!==null ? "avg " + balance.mean + " qtrs/person (range " + balance.min + "–" + balance.max + ")" : "" },
+    { label:"Shift equity index", value: equity.score!==null ? equity.score : "—",
+      sub: equity.score!==null ? "avg " + equity.mean + " distinct people/shift" : "" },
+    { label:"Rotation velocity", value: velocity.pct!==null ? velocity.pct + "%" : "—",
+      sub: velocity.pct!==null ? velocity.changes + " of " + velocity.transitions + " quarter-to-quarter moves changed shift" : "not enough consecutive data" },
+    { label:"Partner overlap", value: neverPartnered.overlapPct + "%",
+      sub: neverPartnered.partneredCount + " of " + neverPartnered.totalPossible + " possible pairs have partnered" }
+  ];
+  document.getElementById("teamKpiStats").innerHTML = cards.map(c=>`
+    <div class="stat-card">
+      <div class="stat-label">${c.label}</div>
+      <div class="stat-value">${c.value}</div>
+      <div class="stat-sub">${c.sub}</div>
+    </div>`).join("");
+}
+
+function renderNeverRotated(){
+  const shifts = computeNeverRotatedShifts();
+  const container = document.getElementById("neverRotatedFeed");
+  if(shifts.length === 0){
+    container.innerHTML = `<div class="notes-empty">Every shift has changed hands at least once — no static shifts found.</div>`;
+    return;
+  }
+  container.innerHTML = shifts.map(s => `
+    <div class="note-item" style="border-left-color:${getComputedColor(shiftColor(s.shift))};">
+      <div class="note-meta"><b>${s.quarterCount} quarter(s)</b>${shiftLabel(s.shift)}</div>
+      <div class="note-text">Held by <b>${s.members || "—"}</b> for every quarter on record — never rotated.</div>
+    </div>
+  `).join("");
+}
+
+function renderNeverPartnered(){
+  const result = computeNeverPartneredPairs();
+  const container = document.getElementById("neverPartneredFeed");
+  document.getElementById("neverPartneredSub").textContent =
+    `${result.neverPairs.length} of ${result.totalPossible} possible pairs have never shared a shift (${result.overlapPct}% partner overlap across the team).`;
+  if(result.neverPairs.length === 0){
+    container.innerHTML = `<div class="notes-empty">Everyone on the roster has partnered with everyone else at some point.</div>`;
+    return;
+  }
+  const shown = result.neverPairs.slice(0, 40);
+  container.innerHTML = shown.map(([a,b]) => `
+    <div class="note-item">
+      <div class="note-text">${avatarHtml(a, personPhotoMap[a])}<b>${a}</b> &nbsp;&amp;&nbsp; ${avatarHtml(b, personPhotoMap[b])}<b>${b}</b> — never partnered</div>
+    </div>
+  `).join("") + (result.neverPairs.length > 40 ? `<div class="notes-empty">+ ${result.neverPairs.length-40} more pair(s) not shown.</div>` : "");
+}
+
+function renderNotes(){
+  const withNotes = allRecords
+    .filter(r => r.notes && r.notes.trim() !== "")
+    .sort((a,b) => b.year - a.year || QUARTERS.indexOf(b.quarter) - QUARTERS.indexOf(a.quarter));
+
+  const container = document.getElementById("notesFeed");
+  if(withNotes.length === 0){
+    container.innerHTML = `<div class="notes-empty">No notes recorded yet.</div>`;
+    return;
+  }
+  container.innerHTML = withNotes.map(r => `
+    <div class="note-item" style="border-left-color:${getComputedColor(shiftColor(r.shift))};">
+      <div class="note-meta"><b>${r.quarter} ${r.year}</b>${shiftLabel(r.shift, r.timeRange)}</div>
+      <div class="note-text">${r.notes}</div>
+    </div>
+  `).join("");
+}
+
+function allMemberNames(){
+  const names = new Set();
+  allRecords.forEach(r => {
+    if(r.member1) names.add(r.member1);
+    if(r.member2) names.add(r.member2);
+  });
+  return [...names].sort();
+}
+
+function renderIndividual(){
+  const person = document.getElementById("personSelect").value;
+  if(!person) return;
+
+  const personRecords = allRecords
+    .filter(r => r.member1 === person || r.member2 === person)
+    .sort((a,b) => a.year - b.year || QUARTERS.indexOf(a.quarter) - QUARTERS.indexOf(b.quarter));
+
+  const shiftCounts = {};
+  personRecords.forEach(r => { shiftCounts[r.shift] = (shiftCounts[r.shift]||0) + 1; });
+  const mostCommonShift = Object.entries(shiftCounts).sort((a,b)=>b[1]-a[1])[0];
+
+  const streakVal = currentStreak(personRecords);
+  const latestShift = personRecords.length ? personRecords[personRecords.length-1].shift : null;
+  const pairing = computePairingStats(person);
+  const pattern = detectRotationPattern(personRecords.map(r => r.shift));
+
+  const cards = [
+    { label:"Quarters served", value: personRecords.length, sub:"total on record" },
+    { label:"Most frequent shift", value: mostCommonShift ? mostCommonShift[0] : "—", sub: mostCommonShift ? mostCommonShift[1] + " quarter(s)" : "" },
+    { label:"Distinct shifts held", value: Object.keys(shiftCounts).length, sub:"out of " + shiftNamesInOrder.length + " total shifts" },
+    { label:"Current streak", value: streakVal || "—", sub: streakVal && latestShift ? "quarters on " + latestShift : "no active streak" },
+    { label:"Distinct partners", value: pairing.distinctPartners, sub: pairing.quarters + " quarter(s) total" }
+  ];
+  document.getElementById("individualStats").innerHTML = cards.map(c=>`
+    <div class="stat-card">
+      <div class="stat-label">${c.label}</div>
+      <div class="stat-value">${c.value}</div>
+      <div class="stat-sub">${c.sub}</div>
+    </div>`).join("");
+
+  document.getElementById("individualBadge").innerHTML = (streakVal > 1 && latestShift)
+    ? `<span class="streak-badge">🔥 ${streakVal}${ordinalSuffix(streakVal)} consecutive quarter on ${shiftLabel(latestShift)}</span>`
+    : "";
+  document.getElementById("patternNote").textContent = pattern ? "Detected pattern: " + pattern + "." : "";
+
+  document.getElementById("individualBody").innerHTML = personRecords.map(r => {
+    const partner = r.member1 === person ? r.member2 : r.member1;
+    return `<tr>
+      <td>${r.quarter} ${r.year}</td>
+      <td>${shiftLabel(r.shift, r.timeRange)}</td>
+      <td style="color:var(--muted);">${r.timeRange || ""}</td>
+      <td>${partner || "—"}</td>
+    </tr>`;
+  }).join("");
+
+  if(charts.individualDonut) charts.individualDonut.destroy();
+  const labels = Object.keys(shiftCounts);
+  charts.individualDonut = new Chart(document.getElementById("individualDonut"), {
+    type:"doughnut",
+    data:{
+      labels: labels,
+      datasets:[{ data: labels.map(l=>shiftCounts[l]), backgroundColor: labels.map(l=>getComputedColor(shiftColor(l))), borderColor:"#FFFFFF", borderWidth:2 }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{
+        legend:{ position:"right", labels:{ color:"#1A2027", font:{family:"Inter", size:12}, boxWidth:12, boxHeight:12, padding:12 } },
+        tooltip:{ bodyFont:{ size:12, family:"Inter" }, padding:10 }
+      }
+    }
+  });
+}
+
+function populateSelectors(){
+  const years = [...new Set(allRecords.map(r=>r.year))].sort((a,b)=>a-b);
+  const nowYear = new Date().getFullYear();
+  if(!years.includes(nowYear)) years.push(nowYear);
+  years.sort((a,b)=>a-b);
+
+  const yearSelect = document.getElementById("yearSelect");
+  const quarterSelect = document.getElementById("quarterSelect");
+  yearSelect.innerHTML = years.map(y=>`<option value="${y}">${y}</option>`).join("");
+  quarterSelect.innerHTML = QUARTERS.map(q=>`<option value="${q}">${q}</option>`).join("");
+
+  const now = getCurrentQuarter();
+  yearSelect.value = now.year;
+  quarterSelect.value = now.quarter;
+
+  yearSelect.addEventListener("change", () => renderShiftCards("browseShiftCards", Number(yearSelect.value), quarterSelect.value));
+  quarterSelect.addEventListener("change", () => renderShiftCards("browseShiftCards", Number(yearSelect.value), quarterSelect.value));
+
+  const personSelect = document.getElementById("personSelect");
+  personSelect.innerHTML = allMemberNames().map(n=>`<option value="${n}">${n}</option>`).join("");
+  personSelect.addEventListener("change", renderIndividual);
+}
+
+async function refresh(){
+  try{
+    allRecords = await fetchRoster();
+    shiftNamesInOrder = [...new Set(allRecords.map(r=>r.shift))];
+    combos = getCombosSorted();
+    comboIndexMap = buildComboIndexMap(combos);
+    buildPersonPhotoMap();
+    document.getElementById("sourceLabel").textContent = "Google Sheet (live)";
+    document.getElementById("lastSynced").textContent = new Date().toLocaleString();
+    document.getElementById("configNote").innerHTML = "Connected directly to your Google Sheet via Apps Script.";
+
+    const now = getCurrentQuarter();
+    document.getElementById("nowSubtitle").textContent = `Current quarter's shift assignments (${now.quarter} ${now.year}).`;
+    renderShiftCards("currentShiftCards", now.year, now.quarter);
+    renderUpcomingComparison();
+    renderChangeAlerts();
+
+    populateSelectors();
+    renderShiftCards("browseShiftCards", now.year, now.quarter);
+    renderHistory();
+    renderTimeline();
+    renderVacancies();
+    renderTenurePerShift();
+    renderPairingTable();
+    renderTeamKpis();
+    renderNeverRotated();
+    renderNeverPartnered();
+    renderNotes();
+    renderIndividual();
+  }catch(err){
+    document.getElementById("sourceLabel").textContent = "Google Sheet (live) — error";
+    document.getElementById("configNote").innerHTML = "Reason: " + err.message;
+    document.getElementById("currentShiftCards").innerHTML = `<div class="stat-sub" style="grid-column:1/-1;">Could not load roster data. ${err.message}</div>`;
+  }
+}
+
+document.getElementById("refreshBtn").addEventListener("click", refresh);
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelector(`.tab-panel[data-tab="${btn.dataset.tab}"]`).classList.add("active");
+  });
+});
+
+refresh();
+</script>
+</body>
+</html>
